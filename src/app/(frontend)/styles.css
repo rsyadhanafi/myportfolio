@@ -368,13 +368,13 @@ html {
   max-width: 780px;
   margin: 0;
   align-self: center;
-  transform: translateX(clamp(72px, 11vw, 175px));
+  transform: translateX(clamp(90px, 17vw, 250px));
 }
 .hero-copy h1 {
   margin: 22px 0 6px;
-  font-size: clamp(52px, 7.2vw, 108px);
+  font-size: clamp(px, 7.2vw, 108px);
   line-height: 0.91;
-  letter-spacing: -0.065em;
+  letter-spacing: -0.080em;
   font-weight: 600;
 }
 .hero-copy h1 em,
@@ -5073,5 +5073,172 @@ footer {
 
   .status-copy {
     max-width: 340px;
+  }
+}
+
+/* ==========================================================================
+   TABLET & IPAD: DESKTOP HERO + MOBILE STICKY HORIZONTAL DOORS (761px - 1024px)
+   ========================================================================== */
+
+@media (min-width: 761px) and (max-width: 1024px) {
+  /* 1. Navbar 1 baris ala Desktop tanpa patah */
+  .topbar.shared-topbar {
+    padding-left: 24px !important;
+    padding-right: 76px !important;
+  }
+
+  .shared-topbar .nav-links {
+    gap: 14px !important;
+  }
+
+  .shared-topbar .nav-links .nav-item {
+    font-size: 10px !important;
+    white-space: nowrap !important;
+  }
+
+  .local-clock .clock-label,
+  .local-clock .clock-date {
+    display: none !important;
+  }
+
+  /* 2. Hero 2 kolom ala Desktop (Teks kiri, Foto kanan) */
+  .hero {
+    display: grid !important;
+    grid-template-columns: 54% 46% !important;
+    align-items: center !important;
+    min-height: 100svh !important;
+    padding: 96px 32px 76px !important;
+    position: relative !important;
+  }
+
+  .hero-copy {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    align-self: center !important;
+    transform: translateX(12px) !important;
+    z-index: 4 !important;
+  }
+
+  .hero-copy h1 {
+    font-size: clamp(46px, 6.2vw, 68px) !important;
+    line-height: 0.95 !important;
+  }
+
+  .hero-role-intro {
+    font-size: clamp(38px, 5vw, 56px) !important;
+    line-height: 1.05 !important;
+  }
+
+  .flip-wrap {
+    width: min(360px, 100%) !important;
+    max-width: 360px !important;
+  }
+
+  .notebook-page,
+  .notebook-page.current-page,
+  .sheet-face {
+    width: 100% !important;
+    min-width: 0 !important;
+    font-size: clamp(20px, 2.5vw, 26px) !important;
+    padding: 14px 18px !important;
+  }
+
+  .hero-portrait {
+    position: absolute !important;
+    right: 3% !important;
+    bottom: 62px !important;
+    left: auto !important;
+    width: clamp(290px, 41vw, 410px) !important;
+    margin: 0 !important;
+    transform: none !important;
+    z-index: 3 !important;
+  }
+
+  .portrait-tag {
+    right: 6px !important;
+    bottom: 16% !important;
+  }
+
+  /* 3. Section 4 Pintu: Sticky Horizontal Scroll ala HP */
+  .doors-section.architectural-doors {
+    height: 340vh !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  .doors-sticky-viewport {
+    position: sticky !important;
+    top: 0 !important;
+    height: 100svh !important;
+    min-height: 100svh !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    gap: 28px !important;
+    padding-top: 72px !important;
+    padding-bottom: 24px !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+
+  .doors-section.architectural-doors.is-staging .doors-sticky-viewport {
+    overflow: visible !important;
+  }
+
+  .door-scene {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+  }
+
+  .doors {
+    --mobile-door-w: clamp(230px, 31vw, 270px);
+    --mobile-door-gap: 32px;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    justify-content: flex-start !important;
+    align-items: flex-end !important;
+    gap: var(--mobile-door-gap) !important;
+    width: max-content !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding-inline: calc(50vw - (var(--mobile-door-w) / 2)) !important;
+    will-change: transform;
+  }
+
+  .door-bay {
+    width: var(--mobile-door-w) !important;
+    min-width: var(--mobile-door-w) !important;
+    flex-shrink: 0 !important;
+  }
+
+  .door-bay.dimmed {
+    opacity: 0.42 !important;
+    filter: grayscale(0.25) !important;
+  }
+
+  .door-frame {
+    height: clamp(340px, 44svh, 410px) !important;
+  }
+
+  .door-detail-panel {
+    display: none !important;
+  }
+
+  .wall-baseboard {
+    width: 100% !important;
+    margin-left: 0 !important;
+  }
+
+  .mobile-door-caption {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    max-width: 340px !important;
+    margin: 14px auto 0 !important;
+    padding: 0 16px !important;
   }
 }
