@@ -950,13 +950,25 @@ function StudioMonitorMockup({
           <div className="studio-screen">
             <span className="studio-reflection" aria-hidden="true" />
             {project.coverUrl ? (
-              <NextImage
-                src={project.coverUrl}
-                alt={project.coverAlt || project.title}
-                width={1280}
-                height={800}
-                className="studio-screen-img"
-              />
+              /\.(mp4|webm|mov)(\?|$)/i.test(project.coverUrl) ? (
+                <video
+                  src={project.coverUrl}
+                  aria-label={project.coverAlt || project.title}
+                  className="studio-screen-img"
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                />
+              ) : (
+                <NextImage
+                  src={project.coverUrl}
+                  alt={project.coverAlt || project.title}
+                  width={1280}
+                  height={800}
+                  className="studio-screen-img"
+                />
+              )
             ) : (
               <div className="studio-screen-visual">
                 <ProjectVisual type={project.visual} />
@@ -1580,7 +1592,7 @@ export default function PortfolioApp({
   const [mobileRailIndex, setMobileRailIndex] = useState(0)
 
   useEffect(() => {
-    const mq = window.matchMedia('(max-width: 760px)')
+    const mq = window.matchMedia('(max-width: 1024px)')
     const sync = () => setIsMobileDoors(mq.matches)
     sync()
     mq.addEventListener('change', sync)
