@@ -1,5 +1,5 @@
 import React from 'react'
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import Script from 'next/script'
 import { BodyCustomCode, renderHeadCustomCode } from '@/lib/make-custom-code'
 import { makeSiteSettings, sanitizeHtmlAttribute } from '@/lib/make-site-settings'
@@ -15,22 +15,23 @@ const socialImage = makeSiteSettings.openGraph?.image
 const googleAnalyticsId = sanitizeHtmlAttribute(makeSiteSettings.analytics?.googleAnalyticsId)
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
-  title,
-  description,
-  robots: makeSiteSettings.robots?.index === false ? { follow: false, index: false } : undefined,
-  icons: favicon ? { icon: favicon } : undefined,
-  openGraph: {
-    title,
-    description,
-    images: socialImage ? [socialImage] : undefined,
+  title: {
+    default: 'Irsyad Hanafi — Mobile Dev & ML Engineer',
+    template: '%s — Irsyad Hanafi',
   },
-  twitter: socialImage
-    ? {
-        card: 'summary_large_image',
-        images: [socialImage],
-      }
-    : undefined,
+  description:
+    'Portfolio of Muhammad Irsyad Hanafi — Machine Learning & AI Engineer, Mobile & Web Developer, Graphic Designer, and Keynote Speaker.',
+  icons: {
+    icon: '/favicon.svg',
+    apple: '/favicon.svg',
+  },
+}
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f5f3ee' },
+    { media: '(prefers-color-scheme: dark)', color: '#111110' },
+  ],
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
