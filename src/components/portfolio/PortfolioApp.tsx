@@ -177,7 +177,7 @@ const softwareProjects: Omit<ProjectItem, 'id' | 'room'>[] = [
   },
 ]
 
-const defaultTalks = [
+const defaultTalks: Omit<TalkItem, 'id'>[] = [
   {
     year: '2026',
     type: 'KEYNOTE',
@@ -942,6 +942,10 @@ function StudioMonitorMockup({
     }
   }, [isRightSide])
 
+  const isVideo = project.coverUrl
+    ? /\.(mp4|webm|mov)(\?|$)/i.test(project.coverUrl)
+    : false
+
   return (
     <div ref={containerRef} className="studio-monitor-wrap">
       <div ref={monitorRef} className="studio-monitor-housing">
@@ -950,7 +954,7 @@ function StudioMonitorMockup({
           <div className="studio-screen">
             <span className="studio-reflection" aria-hidden="true" />
             {project.coverUrl ? (
-              /\.(mp4|webm|mov)(\?|$)/i.test(project.coverUrl) ? (
+              isVideo ? (
                 <video
                   src={project.coverUrl}
                   aria-label={project.coverAlt || project.title}
@@ -1252,7 +1256,20 @@ function DesignRoom({ designProjects = [] }: { designProjects?: ProjectItem[] })
 
 function SpeakingRoom({ talks }: { talks: Omit<TalkItem, 'id'>[] }) {
   const [activeYear, setActiveYear] = useState(talks[0]?.year || '2026')
-  const [preview, setPreview] = useState({ show: false, x: 0, y: 0 })
+  const [preview, setPreview] = useState<{
+    show: boolean
+    x: number
+    y: number
+    photoUrl: string
+    photoAlt: string
+  }>({
+    show: false,
+    x: 0,
+    y: 0,
+    photoUrl: '/stage-speaker.png',
+    photoAlt: 'Speaker presenting at a technology event',
+  })
+
   return (
     <div className="room-content speaking-room">
       <header className="room-heading">
@@ -1276,10 +1293,17 @@ function SpeakingRoom({ talks }: { talks: Omit<TalkItem, 'id'>[] }) {
               key={talk.number}
               onMouseEnter={() => {
                 setActiveYear(talk.year)
-                setPreview((p) => ({ ...p, show: true }))
+                setPreview((p) => ({
+                  ...p,
+                  show: true,
+                  photoUrl: talk.photoUrl || '/stage-speaker.png',
+                  photoAlt: talk.photoAlt || talk.title,
+                }))
               }}
               onMouseLeave={() => setPreview((p) => ({ ...p, show: false }))}
-              onMouseMove={(e) => setPreview({ show: true, x: e.clientX, y: e.clientY })}
+              onMouseMove={(e) =>
+                setPreview((p) => ({ ...p, show: true, x: e.clientX, y: e.clientY }))
+              }
             >
               <span>{talk.number}</span>
               <div>
@@ -1299,8 +1323,8 @@ function SpeakingRoom({ talks }: { talks: Omit<TalkItem, 'id'>[] }) {
         style={{ left: preview.x, top: preview.y }}
       >
         <NextImage
-          src="/stage-speaker.png"
-          alt="Speaker presenting at a technology event"
+          src={preview.photoUrl}
+          alt={preview.photoAlt}
           width={1536}
           height={1024}
           sizes="280px"
@@ -1394,11 +1418,11 @@ function Footer({
         </span>
         <h2 className="footer-heading">
           <span className="footer-title-line-1">Need something built?</span>
-          <span className="footer-title-line-2">Let's make it happen.</span>
+          <span className="footer-title-line-2">Let&apos;s make it happen.</span>
         </h2>
         <p className="footer-lead">
-          I'm available for AI/ML engineering, scalable web products, visual design systems, and
-          speaking engagements. Tell me what you're building and let's ship something memorable.
+          I&apos;m available for AI/ML engineering, scalable web products, visual design systems, and
+          speaking engagements. Tell me what you&apos;re building and let&apos;s ship something memorable.
         </p>
         <div className="footer-cta-row">
           <button
@@ -1599,7 +1623,6 @@ export default function PortfolioApp({
     return () => mq.removeEventListener('change', sync)
   }, [])
 
-  // Sinkronisasi posisi scroll terhadap 7 titik rail navigasi mobile
   useEffect(() => {
     if (!isMobileDoors || room !== null) return
     let rafId = 0
@@ -1666,7 +1689,6 @@ export default function PortfolioApp({
     document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' })
   }, [])
 
-  // Sinkronisasi scroll vertikal -> geser horizontal 4 pintu pada layar mobile (<= 760px)
   useEffect(() => {
     if (!isMobileDoors || room !== null) {
       if (doorsTrackRef.current) {
@@ -1723,7 +1745,6 @@ export default function PortfolioApp({
 
   useEffect(() => () => clearAllTimers(), [clearAllTimers])
 
-  // Hitung koordinat zoom panggung .door-scene menuju celah cahaya pintu target
   const computeStageCamera = useCallback((key: RoomKey) => {
     const scene = doorSceneRef.current
     const button = document.querySelector<HTMLButtonElement>(`.door-frame[data-door-key="${key}"]`)
@@ -1783,7 +1804,6 @@ export default function PortfolioApp({
     return () => cancelAnimationFrame(frame)
   }, [])
 
-  // 1. Animasi Masuk ke Pintu (Forward Enter)
   const startEnterDoor = useCallback(
     (key: RoomKey) => {
       clearAllTimers()
@@ -1802,7 +1822,6 @@ export default function PortfolioApp({
     [clearAllTimers, computeStageCamera],
   )
 
-  // 2. Animasi Keluar dari Pintu Lama -> Tutup Pintu -> Lanjut ke Tujuan Berikutnya
   const exitRoomThen = useCallback(
     (next: { type: 'room'; key: RoomKey } | { type: 'home'; section: string }) => {
       if (!room) return
@@ -1862,7 +1881,6 @@ export default function PortfolioApp({
     [room, clearAllTimers, computeStageCamera],
   )
 
-  // Handler klik menu Ruangan di Top Navbar / Footer
   const handleSelectRoom = (key: RoomKey) => {
     if (doorStage !== null) return
     if (room === key) {
@@ -1887,7 +1905,6 @@ export default function PortfolioApp({
     startEnterDoor(key)
   }
 
-  // Handler klik Home / My Story / Contact / Back to the doors
   const handleGoHome = (section: string) => {
     if (doorStage !== null) return
     if (room !== null) {
@@ -1945,7 +1962,7 @@ export default function PortfolioApp({
               <div className="hero-copy">
                 <span className="eyebrow">COMPUTER SCIENCE STUDENT / INDONESIA</span>
                 <h1>
-                  Hi, I'm <em>Hanafi.</em>
+                  Hi, I&apos;m <em>Hanafi.</em>
                 </h1>
                 <span className="hero-role-intro">I am a</span>
                 <FlipNotebook

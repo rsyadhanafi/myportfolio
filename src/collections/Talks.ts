@@ -47,6 +47,7 @@ export const Talks: CollectionConfig = {
         },
         {
           name: 'year',
+          label: 'Year',
           type: 'text',
           required: true,
           admin: { width: '25%', placeholder: '2026' },
@@ -69,5 +70,14 @@ export const Talks: CollectionConfig = {
     },
     { name: 'title', label: 'Topic / Talk Title', type: 'text', required: true },
     { name: 'place', label: 'Event / Venue', type: 'text', required: true },
+    {
+      name: 'photo',
+      label: 'Archive Photo (Polaroid)',
+      type: 'upload',
+      relationTo: 'media',
+      admin: {
+        description: 'Foto dokumentasi sesi untuk kartu Polaroid (opsional, default memakai /stage-speaker.png).',
+      },
+    },
   ],
 }

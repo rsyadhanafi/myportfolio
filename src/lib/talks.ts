@@ -10,6 +10,8 @@ export type TalkItem = {
   type: string
   title: string
   place: string
+  photoUrl?: string | null
+  photoAlt?: string | null
 }
 
 export const getTalksData = unstable_cache(
@@ -18,20 +20,30 @@ export const getTalksData = unstable_cache(
     const result = await payload.find({
       collection: 'talks',
       overrideAccess: false,
-      depth: 0,
+      depth: 1,
       pagination: false,
       sort: ['-year', 'number'],
     })
 
-    return result.docs.map((doc) => ({
-      id: String(doc.id),
-      number: doc.number,
-      year: doc.year,
-      type: doc.type,
-      title: doc.title,
-      place: doc.place,
-    }))
+    return result.docs.map((doc) => {
+      const rawPhoto = (doc as { photo?: unknown }).photo
+      const photo =
+        typeof rawPhoto === 'object' && rawPhoto !== null
+          ? (rawPhoto as { url?: string | null; alt?: string | null })
+          : null
+
+      return {
+        id: String(doc.id),
+        number: doc.number,
+        year: doc.year,
+        type: doc.type,
+        title: doc.title,
+        place: doc.place,
+        photoUrl: photo?.url ?? null,
+        photoAlt: photo?.alt ?? null,
+      }
+    })
   },
-  ['portfolio-talks', 'schema-v1'],
+  ['portfolio-talks', 'schema-v2'],
   { tags: [TALKS_CACHE_TAG] },
 )
