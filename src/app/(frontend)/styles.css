@@ -363,8 +363,12 @@ html {
   color: var(--muted);
 }
 .hero-copy {
-  width: min(850px, 76vw);
-  margin: auto;
+  z-index: 4;
+  width: auto;
+  max-width: 780px;
+  margin: 0;
+  align-self: center;
+  transform: translateX(clamp(72px, 11vw, 175px));
 }
 .hero-copy h1 {
   margin: 22px 0 6px;
@@ -4889,15 +4893,15 @@ footer {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(25px, 3.6vw, 44px);
+  gap: clamp(2px, 0.5vw, 6px);
   font-size: clamp(200px, 28vw, 320px);
   font-weight: 900;
   line-height: 0.85;
-  letter-spacing: -0.19em;
+  letter-spacing: -0.08em;
   color: color-mix(in srgb, var(--ink, #141413) 26%, transparent);
   user-select: none;
   pointer-events: none;
-  transform: translateY(-6%, 6%);
+  transform: translate(-2%, 4%);
 }
 
 .status-digit-center {
@@ -5023,9 +5027,10 @@ footer {
 /* Tablet (iPad Mini, iPad Air, iPad Pro Portrait & Landscape) */
 @media (min-width: 601px) and (max-width: 1024px) {
   .status-digits {
-    gap: 4px;
-    font-size: clamp(190px, 30vw, 270px);
-    transform: translateY(-8%);
+    gap: 2px;
+    font-size: clamp(134px, 35vw, 185px);
+    transform: translate(-2%, 2%);
+    opacity: 0.75;
   }
 
   .status-portrait-wrap {
