@@ -7,14 +7,17 @@ import type { TalkItem } from '@/lib/talks'
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import { NotebookPageTurn } from './NotebookPageTurn'
 import { TopNavigation } from './TopNavigation'
-import { DoorLeaf, DoorTransition, type DoorOrigin } from './DoorTransition'
+import { DoorLeaf } from './DoorTransition'
 import { MyStory } from './MyStory'
+import { HireMeModal } from './HireMeModal'
+import { MobileSectionRail } from './MobileSectionRail'
 
 type RoomKey = 'ai' | 'software' | 'design' | 'speaking'
 
@@ -419,10 +422,23 @@ function Lamp({ dark, onToggle }: { dark: boolean; onToggle: () => void }) {
 }
 
 function FlipNotebook({ roleIndex, onFlip }: { roleIndex: number; onFlip: () => void }) {
-  const [page, setPage] = useState({ current: roleIndex, previous: roleIndex, turn: 0 })
+  const [page, setPage] = useState({
+    current: roleIndex,
+    previous: roleIndex,
+    turn: 0,
+    turning: false,
+  })
   if (page.current !== roleIndex) {
-    setPage({ current: roleIndex, previous: page.current, turn: page.turn + 1 })
+    setPage({ current: roleIndex, previous: page.current, turn: page.turn + 1, turning: true })
   }
+
+  useEffect(() => {
+    if (!page.turning) return
+    const timer = window.setTimeout(() => {
+      setPage((prev) => (prev.turning ? { ...prev, turning: false } : prev))
+    }, 650)
+    return () => window.clearTimeout(timer)
+  }, [page.turning, page.turn])
 
   return (
     <button className="flip-wrap" onClick={onFlip} aria-label="Change role">
@@ -441,7 +457,7 @@ function FlipNotebook({ roleIndex, onFlip }: { roleIndex: number; onFlip: () => 
           {roles[roleIndex]}
           <span className="flip-count">0{roleIndex + 1} / 04</span>
         </span>
-        {page.turn > 0 && (
+        {page.turning && page.turn > 0 && (
           <NotebookPageTurn
             key={page.turn}
             outgoingRole={roles[page.previous]}
@@ -477,7 +493,7 @@ function BrushPortrait() {
       const bottomInset = parseFloat(getComputedStyle(portrait).bottom) || 0
       const bottom = hero.getBoundingClientRect().bottom - bottomInset
       const height = (bottom - heading.getBoundingClientRect().top) / (1 - 128 / 3012)
-      portrait.style.setProperty('--portrait-desktop-width', `${(height * 462) / 467}px`)
+      portrait.style.setProperty('--portrait-desktop-width', `${(height * 462) / 470}px`)
     }
     const observer = new ResizeObserver(alignPortrait)
     observer.observe(hero)
@@ -656,6 +672,9 @@ function BrushPortrait() {
         onPointerUp={restoreSketch}
         onPointerCancel={restoreSketch}
       />
+      <span className="portrait-tag" aria-hidden="true">
+        Brush to reveal
+      </span>
     </div>
   )
 }
@@ -665,7 +684,6 @@ function Door({
   active,
   dimmed,
   onEnter,
-  onLeave,
   onOpen,
   opening,
   busy,
@@ -674,7 +692,6 @@ function Door({
   active: boolean
   dimmed: boolean
   onEnter: () => void
-  onLeave: () => void
   onOpen: (button: HTMLButtonElement) => void
   opening: boolean
   busy: boolean
@@ -707,7 +724,8 @@ function Door({
 
   const positionBadge = (event: ReactPointerEvent<HTMLButtonElement>, enter = false) => {
     if (event.pointerType !== 'mouse') return
-    const bounds = event.currentTarget.getBoundingClientRect()
+    const bay = event.currentTarget.parentElement
+    const bounds = (bay ?? event.currentTarget).getBoundingClientRect()
     const point = cursor.current
     point.targetX = event.clientX - bounds.left + 12
     point.targetY = event.clientY - bounds.top + 16
@@ -745,13 +763,11 @@ function Door({
     <article
       className={`door-bay ${active ? 'active' : ''} ${dimmed ? 'dimmed' : ''} ${opening ? 'is-opening' : ''}`}
       onMouseEnter={onEnter}
-      onMouseLeave={() => {
-        hideBadge()
-        onLeave()
-      }}
+      onMouseLeave={hideBadge}
     >
       <button
         className="door-frame"
+        data-door-key={room.key}
         disabled={busy}
         onClick={(event) => {
           hideBadge()
@@ -763,28 +779,29 @@ function Door({
         onMouseLeave={hideBadge}
         onPointerCancel={hideBadge}
         onFocus={onEnter}
-        onBlur={() => {
-          hideBadge()
-          onLeave()
-        }}
+        onBlur={hideBadge}
         aria-label={`Open ${room.title} room`}
       >
-        <span className="door-shadow" />
-        <span className="door-light" />
-        <DoorLeaf
-          title={room.title}
-          color={room.color}
-          nameplateFontSize={10}
-          panelFontWeight={room.key === 'ai' ? 600 : undefined}
-        />
-        <span
-          ref={badgeRef}
-          className={`enter-pill cursor-badge ${showBadge && !busy ? 'is-visible' : ''}`}
-          aria-hidden="true"
-        >
-          Click to enter <ArrowIcon />
+        <span className="door-aperture">
+          <span className="door-shadow" />
+          <span className="door-light" />
+          <DoorLeaf
+            title={room.title}
+            color={room.color}
+            nameplateFontSize={10}
+            panelFontWeight={room.key === 'ai' ? 600 : undefined}
+          />
         </span>
       </button>
+      <span className="plinth-block plinth-left" aria-hidden="true" />
+      <span className="plinth-block plinth-right" aria-hidden="true" />
+      <span
+        ref={badgeRef}
+        className={`enter-pill cursor-badge ${showBadge && !busy ? 'is-visible' : ''}`}
+        aria-hidden="true"
+      >
+        Click to enter <ArrowIcon />
+      </span>
     </article>
   )
 }
@@ -883,7 +900,6 @@ function StudioMonitorMockup({
       const rect = container.getBoundingClientRect()
       const windowHeight = window.innerHeight || 800
 
-      // Progress: 0 when card is entering at bottom of viewport, 1 when in focus area
       const start = windowHeight
       const end = Math.min(240, windowHeight * 0.32)
       const rawProgress = Math.min(1, Math.max(0, (start - rect.top) / (start - end)))
@@ -929,7 +945,6 @@ function StudioMonitorMockup({
   return (
     <div ref={containerRef} className="studio-monitor-wrap">
       <div ref={monitorRef} className="studio-monitor-housing">
-        {/* Apple Studio Display Bezel & Screen */}
         <div className="studio-bezel">
           <span className="studio-webcam" aria-hidden="true" />
           <div className="studio-screen">
@@ -950,7 +965,6 @@ function StudioMonitorMockup({
           </div>
         </div>
 
-        {/* Leher Aluminium + Plat Kaki + Bayangan Kontak */}
         <div className="studio-stand" aria-hidden="true">
           <div className="studio-neck" />
           <div className="studio-foot" />
@@ -1011,9 +1025,7 @@ function StackingRoom({
               <div className="project-copy">
                 <span className="project-kicker-label">{project.kicker}</span>
                 <h2 className="project-title">{project.title}</h2>
-                {project.metric && (
-                  <span className="project-tagline">{project.metric}</span>
-                )}
+                {project.metric && <span className="project-tagline">{project.metric}</span>}
                 <p className="project-description">{project.description}</p>
                 <div className="project-tags">
                   {project.tags.map((tag) => (
@@ -1333,12 +1345,13 @@ function Footer({
   onRoom,
   onHomeSection,
   onDoors,
+  onHire,
 }: {
   onRoom?: (room: RoomKey) => void
   onHomeSection?: (section: string) => void
   onDoors?: () => void
+  onHire?: () => void
 }) {
-  const [copied, setCopied] = useState(false)
   const [now, setNow] = useState<Date | null>(null)
 
   useEffect(() => {
@@ -1360,15 +1373,8 @@ function Footer({
         .toUpperCase()
     : '07:10 PM'
 
-  const copyEmail = async () => {
-    await navigator.clipboard?.writeText('hello@hanafi.dev')
-    setCopied(true)
-    window.setTimeout(() => setCopied(false), 2000)
-  }
-
   return (
     <footer id="contact" className="site-footer">
-      {/* Top Section: Eyebrow + Dual Headline + Paragraph + Dual CTA */}
       <div className="footer-top">
         <span className="footer-eyebrow">
           <i className="status-dot" aria-hidden="true" />
@@ -1384,11 +1390,11 @@ function Footer({
         </p>
         <div className="footer-cta-row">
           <button
-            onClick={copyEmail}
+            onClick={onHire}
             className="footer-btn-primary"
-            aria-label="Copy contact email"
+            aria-label="Open Hire me enquiry modal"
           >
-            <span>{copied ? 'Email copied!' : 'Hire me'}</span>
+            <span>Hire me</span>
             <span className="btn-circle-arrow" aria-hidden="true">
               →
             </span>
@@ -1405,7 +1411,6 @@ function Footer({
         </div>
       </div>
 
-      {/* Middle Section: 3-Column Grid */}
       <div className="footer-columns">
         <div className="footer-col">
           <h3 className="footer-col-title">WORK</h3>
@@ -1463,7 +1468,6 @@ function Footer({
         </div>
       </div>
 
-      {/* Bottom Row */}
       <div className="footer-bottom-bar">
         <span className="footer-copyright">
           © 2026 Muhammad Irsyad Hanafi. Designed and built by Hanafi.
@@ -1482,18 +1486,51 @@ function Footer({
 }
 
 function Preloader({ progress, leaving }: { progress: number; leaving: boolean }) {
+  const stackCards = [
+    { key: 'hanafi', label: 'Hanafi', color: '#1b1a18', textColor: '#f5f3ee' },
+    ...rooms.map((item) => ({
+      key: item.key,
+      label: item.title,
+      color: item.color,
+      textColor: '#f5f3ee',
+    })),
+  ]
+
   return (
     <div className={`preloader ${leaving ? 'is-leaving' : ''}`} aria-hidden="true">
-      <div className="loader-stack">
-        {rooms.map((item, index) => (
-          <i
-            key={item.key}
-            style={{ background: item.color, '--n': index } as React.CSSProperties}
-          />
-        ))}
-        <b>LOADING FOLIO</b>
+      <div className="preloader-top">
+        <span className="preloader-brand">
+          Hanafi <b>Portfolio</b>
+        </span>
+        <span className="preloader-disciplines">ML / AI · Web · Design · Speaking</span>
       </div>
-      <strong>{String(progress).padStart(3, '0')}</strong>
+
+      <div className="loader-stack">
+        {stackCards.map((card, index) => (
+          <i
+            key={card.key}
+            style={
+              {
+                background: card.color,
+                color: card.textColor,
+                '--n': index,
+              } as React.CSSProperties
+            }
+          >
+            <span>{card.label}</span>
+          </i>
+        ))}
+      </div>
+
+      <div className="preloader-bottom">
+        <div className="preloader-counter">
+          <span className="preloader-label">OPENING UP THE PAGE</span>
+          <strong>{String(progress).padStart(3, '0')}</strong>
+        </div>
+        <div className="preloader-bar-track">
+          <div className="preloader-bar-fill" style={{ width: `${progress}%` }} />
+        </div>
+      </div>
     </div>
   )
 }
@@ -1513,10 +1550,195 @@ export default function PortfolioApp({
   const [room, setRoom] = useState<RoomKey | null>(null)
   const [progress, setProgress] = useState(0)
   const [preloading, setPreloading] = useState(true)
+  const [hireOpen, setHireOpen] = useState(false)
+  const openHireModal = useCallback(() => setHireOpen(true), [])
+  const closeHireModal = useCallback(() => setHireOpen(false), [])
   const [homeTarget, setHomeTarget] = useState<string | null>(null)
-  const [opening, setOpening] = useState<{ key: RoomKey; origin: DoorOrigin } | null>(null)
-  const openingLock = useRef(false)
+  const [showScrollTop, setShowScrollTop] = useState(false)
+
+  useEffect(() => {
+    const onScroll = () => setShowScrollTop(window.scrollY > 380)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  const [doorStage, setDoorStage] = useState<{
+    key: RoomKey
+    mode: 'enter' | 'exit' | 'exit-prep'
+    camX: number
+    camY: number
+    camScale: number
+  } | null>(null)
+
   const doorsRef = useRef<HTMLElement>(null)
+  const doorSceneRef = useRef<HTMLDivElement>(null)
+  const timersRef = useRef<number[]>([])
+  const doorsTrackRef = useRef<HTMLDivElement>(null)
+  const [isMobileDoors, setIsMobileDoors] = useState(false)
+  const [mobileDoorIndex, setMobileDoorIndex] = useState(0)
+  const [mobileRailIndex, setMobileRailIndex] = useState(0)
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 760px)')
+    const sync = () => setIsMobileDoors(mq.matches)
+    sync()
+    mq.addEventListener('change', sync)
+    return () => mq.removeEventListener('change', sync)
+  }, [])
+
+  // Sinkronisasi posisi scroll terhadap 7 titik rail navigasi mobile
+  useEffect(() => {
+    if (!isMobileDoors || room !== null) return
+    let rafId = 0
+    const syncRail = () => {
+      const doorsEl = doorsRef.current
+      const storyEl = document.getElementById('story')
+      const contactEl = document.getElementById('contact')
+      const midY = window.innerHeight * 0.45
+
+      if (contactEl && contactEl.getBoundingClientRect().top <= midY) {
+        setMobileRailIndex(6)
+        return
+      }
+      if (storyEl && storyEl.getBoundingClientRect().top <= midY) {
+        setMobileRailIndex(5)
+        return
+      }
+      if (doorsEl) {
+        const rect = doorsEl.getBoundingClientRect()
+        if (rect.top <= midY && rect.bottom >= midY) {
+          const scrollable = Math.max(1, doorsEl.offsetHeight - window.innerHeight)
+          const scrolled = Math.min(scrollable, Math.max(0, -rect.top))
+          const idx = Math.min(3, Math.max(0, Math.round((scrolled / scrollable) * 3)))
+          setMobileRailIndex(1 + idx)
+          return
+        }
+      }
+      setMobileRailIndex(0)
+    }
+
+    const onScroll = () => {
+      cancelAnimationFrame(rafId)
+      rafId = requestAnimationFrame(syncRail)
+    }
+    syncRail()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll, { passive: true })
+    return () => {
+      cancelAnimationFrame(rafId)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [isMobileDoors, room])
+
+  const jumpToMobileRailIndex = useCallback((idx: number) => {
+    if (idx === 0) {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      return
+    }
+    if (idx >= 1 && idx <= 4) {
+      const doorsEl = doorsRef.current
+      if (!doorsEl) return
+      const doorStep = idx - 1
+      const scrollable = Math.max(0, doorsEl.offsetHeight - window.innerHeight)
+      const sectionTop = window.scrollY + doorsEl.getBoundingClientRect().top
+      const targetScroll = sectionTop + (doorStep / 3) * scrollable
+      window.scrollTo({ top: targetScroll, behavior: 'smooth' })
+      return
+    }
+    if (idx === 5) {
+      document.getElementById('story')?.scrollIntoView({ behavior: 'smooth' })
+      return
+    }
+    document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' })
+  }, [])
+
+  // Sinkronisasi scroll vertikal -> geser horizontal 4 pintu pada layar mobile (<= 760px)
+  useEffect(() => {
+    if (!isMobileDoors || room !== null) {
+      if (doorsTrackRef.current) {
+        doorsTrackRef.current.style.removeProperty('transform')
+      }
+      return
+    }
+
+    let rafId = 0
+    const updateTrack = () => {
+      const section = doorsRef.current
+      const track = doorsTrackRef.current
+      if (!section || !track) return
+
+      const rect = section.getBoundingClientRect()
+      const scrollable = Math.max(1, section.offsetHeight - window.innerHeight)
+      const scrolled = Math.min(scrollable, Math.max(0, -rect.top))
+      const progress = scrolled / scrollable
+
+      const maxShift = Math.max(0, track.scrollWidth - window.innerWidth)
+      track.style.transform = `translate3d(${-progress * maxShift}px, 0, 0)`
+
+      const activeIdx = Math.min(
+        rooms.length - 1,
+        Math.max(0, Math.round(progress * (rooms.length - 1))),
+      )
+      setMobileDoorIndex(activeIdx)
+    }
+
+    const onScroll = () => {
+      cancelAnimationFrame(rafId)
+      rafId = requestAnimationFrame(updateTrack)
+    }
+
+    updateTrack()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll, { passive: true })
+    return () => {
+      cancelAnimationFrame(rafId)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [isMobileDoors, room])
+
+  const effectiveHoveredDoor = useMemo(
+    () => (isMobileDoors && !doorStage ? rooms[mobileDoorIndex]?.key ?? 'ai' : hoveredDoor),
+    [isMobileDoors, doorStage, mobileDoorIndex, hoveredDoor],
+  )
+
+  const clearAllTimers = useCallback(() => {
+    timersRef.current.forEach((id) => window.clearTimeout(id))
+    timersRef.current = []
+  }, [])
+
+  useEffect(() => () => clearAllTimers(), [clearAllTimers])
+
+  // Hitung koordinat zoom panggung .door-scene menuju celah cahaya pintu target
+  const computeStageCamera = useCallback((key: RoomKey) => {
+    const scene = doorSceneRef.current
+    const button = document.querySelector<HTMLButtonElement>(`.door-frame[data-door-key="${key}"]`)
+    if (!scene || !button) {
+      return { camX: 0, camY: 0, camScale: 6 }
+    }
+    const sceneRect = scene.getBoundingClientRect()
+    const doorRect = button.getBoundingClientRect()
+
+    const targetX = doorRect.left + doorRect.width * 0.68
+    const targetY = doorRect.top + doorRect.height * 0.48
+
+    const sceneCenterX = sceneRect.left + sceneRect.width / 2
+    const sceneCenterY = sceneRect.top + sceneRect.height / 2
+
+    const scale = Math.max(
+      4.6,
+      Math.min(
+        5.2,
+        Math.max(window.innerWidth / doorRect.width, window.innerHeight / doorRect.height) * 2.0,
+      ),
+    )
+    const camX = (sceneCenterX - targetX) * scale
+    const camY = (sceneCenterY - targetY) * scale
+
+    return { camX, camY, camScale: scale }
+  }, [])
 
   useEffect(() => {
     if (room || !homeTarget) return
@@ -1543,56 +1765,125 @@ export default function PortfolioApp({
       const next = Math.min(100, Math.floor(((now - started) / duration) * 100))
       setProgress(next)
       if (next < 100) frame = requestAnimationFrame(tick)
-      else window.setTimeout(() => setPreloading(false), 800)
+      else window.setTimeout(() => setPreloading(false), 1080)
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
   }, [])
 
-  const openRoom = (key: RoomKey) => {
-    if (openingLock.current) return
-    setHomeTarget(null)
-    setHoveredDoor(null)
-    setRoom(key)
-    window.scrollTo({ top: 0, behavior: 'instant' })
+  // 1. Animasi Masuk ke Pintu (Forward Enter)
+  const startEnterDoor = useCallback(
+    (key: RoomKey) => {
+      clearAllTimers()
+      const { camX, camY, camScale } = computeStageCamera(key)
+      setHoveredDoor(key)
+      setDoorStage({ key, mode: 'enter', camX, camY, camScale })
+
+      const t1 = window.setTimeout(() => {
+        setRoom(key)
+        setDoorStage(null)
+        setHoveredDoor(null)
+        window.scrollTo({ top: 0, behavior: 'instant' })
+      }, 950)
+      timersRef.current.push(t1)
+    },
+    [clearAllTimers, computeStageCamera],
+  )
+
+  // 2. Animasi Keluar dari Pintu Lama -> Tutup Pintu -> Lanjut ke Tujuan Berikutnya
+  const exitRoomThen = useCallback(
+    (next: { type: 'room'; key: RoomKey } | { type: 'home'; section: string }) => {
+      if (!room) return
+      clearAllTimers()
+      const leavingKey = room
+
+      setRoom(null)
+      setHoveredDoor(leavingKey)
+      setDoorStage({ key: leavingKey, mode: 'exit-prep', camX: 0, camY: 0, camScale: 1 })
+      window.scrollTo({ top: 0, behavior: 'instant' })
+
+      requestAnimationFrame(() => {
+        const doorsEl = document.getElementById('doors')
+        if (doorsEl) {
+          const rect = doorsEl.getBoundingClientRect()
+          window.scrollTo({ top: window.scrollY + rect.top, behavior: 'instant' })
+        }
+
+        requestAnimationFrame(() => {
+          const { camX, camY, camScale } = computeStageCamera(leavingKey)
+          setDoorStage({ key: leavingKey, mode: 'exit', camX, camY, camScale })
+
+          const tCloseDoor = window.setTimeout(() => {
+            setHoveredDoor(null)
+          }, 450)
+
+          const tNext = window.setTimeout(() => {
+            if (next.type === 'room') {
+              const nextCam = computeStageCamera(next.key)
+              setHoveredDoor(next.key)
+              setDoorStage({
+                key: next.key,
+                mode: 'enter',
+                camX: nextCam.camX,
+                camY: nextCam.camY,
+                camScale: nextCam.camScale,
+              })
+              const tEnterDone = window.setTimeout(() => {
+                setRoom(next.key)
+                setDoorStage(null)
+                setHoveredDoor(null)
+                window.scrollTo({ top: 0, behavior: 'instant' })
+              }, 950)
+              timersRef.current.push(tEnterDone)
+            } else {
+              setDoorStage(null)
+              if (next.section !== 'doors') {
+                document.getElementById(next.section)?.scrollIntoView({ behavior: 'smooth' })
+              }
+            }
+          }, 920)
+
+          timersRef.current.push(tCloseDoor, tNext)
+        })
+      })
+    },
+    [room, clearAllTimers, computeStageCamera],
+  )
+
+  // Handler klik menu Ruangan di Top Navbar / Footer
+  const handleSelectRoom = (key: RoomKey) => {
+    if (doorStage !== null) return
+    if (room === key) {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      return
+    }
+    if (room !== null) {
+      exitRoomThen({ type: 'room', key })
+      return
+    }
+    const doorsEl = document.getElementById('doors')
+    if (doorsEl) {
+      const rect = doorsEl.getBoundingClientRect()
+      const inView = rect.top >= -150 && rect.bottom <= window.innerHeight + 150
+      if (!inView) {
+        doorsEl.scrollIntoView({ behavior: 'smooth' })
+        const t = window.setTimeout(() => startEnterDoor(key), 520)
+        timersRef.current.push(t)
+        return
+      }
+    }
+    startEnterDoor(key)
   }
 
-  const goHome = (section: string) => {
-    if (openingLock.current) return
-    setRoom(null)
+  // Handler klik Home / My Story / Contact / Back to the doors
+  const handleGoHome = (section: string) => {
+    if (doorStage !== null) return
+    if (room !== null) {
+      exitRoomThen({ type: 'home', section })
+      return
+    }
     setHoveredDoor(null)
     setHomeTarget(section)
-  }
-
-  const enterDoor = (key: RoomKey, button: HTMLButtonElement) => {
-    if (openingLock.current) return
-    openingLock.current = true
-    const { left, top, width, height } = button.getBoundingClientRect()
-    const panel = button.querySelector('.door-panel')
-    const transform = panel ? getComputedStyle(panel).transform : 'none'
-    const matrix = transform === 'none' ? null : new DOMMatrixReadOnly(transform)
-    const angle = matrix ? (Math.atan2(-matrix.m13, matrix.m11) * 180) / Math.PI : 0
-    const plate = button.querySelector('.nameplate')
-    const nameplateFontSize = plate ? parseFloat(getComputedStyle(plate).fontSize) : undefined
-    setOpening({
-      key,
-      origin: {
-        left,
-        top,
-        width,
-        height,
-        angle,
-        nameplateFontSize,
-        panelFontWeight: key === 'ai' ? 600 : undefined,
-      },
-    })
-  }
-
-  const finishDoorEntry = () => {
-    if (!opening) return
-    openingLock.current = false
-    openRoom(opening.key)
-    setOpening(null)
   }
 
   const cmsAi = projects.filter((p) => p.room === 'ai')
@@ -1605,15 +1896,17 @@ export default function PortfolioApp({
   const activeTalks = talks.length > 0 ? talks : defaultTalks
 
   return (
-    <div className={dark ? 'app dark' : 'app'}>
+    <div className={`${dark ? 'app dark' : 'app'}${progress === 100 ? ' hero-ready' : ''}`}>
       {preloading && <Preloader progress={progress} leaving={progress === 100} />}
       <div className="spotlight" />
       {room === null && <Lamp dark={dark} onToggle={() => setDark(!dark)} />}
       <TopNavigation
         room={room}
-        onRoom={openRoom}
-        onHomeSection={goHome}
-        onContact={() => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' })}
+        onRoom={handleSelectRoom}
+        onHomeSection={handleGoHome}
+        onContact={() => handleGoHome('contact')}
+        dark={dark}
+        onToggleDark={() => setDark((d) => !d)}
       />
       {room ? (
         <>
@@ -1624,12 +1917,13 @@ export default function PortfolioApp({
             softwareProjects={activeSoftwareProjects}
             designProjects={activeDesignProjects}
             talks={activeTalks}
-            onBack={() => goHome('doors')}
+            onBack={() => handleGoHome('doors')}
           />
           <Footer
-            onRoom={openRoom}
-            onHomeSection={goHome}
-            onDoors={() => goHome('doors')}
+            onRoom={handleSelectRoom}
+            onHomeSection={handleGoHome}
+            onDoors={() => handleGoHome('doors')}
+            onHire={openHireModal}
           />
         </>
       ) : (
@@ -1647,12 +1941,7 @@ export default function PortfolioApp({
                   onFlip={() => setRoleIndex((roleIndex + 1) % roles.length)}
                 />
                 <div className="hero-cta-row">
-                  <button
-                    className="hero-hire-btn"
-                    onClick={() =>
-                      document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' })
-                    }
-                  >
+                  <button className="hero-hire-btn" onClick={openHireModal}>
                     <span>Hire me</span>
                     <span className="btn-arrow-circle" aria-hidden="true">
                       →
@@ -1665,10 +1954,6 @@ export default function PortfolioApp({
                     See my work
                   </button>
                 </div>
-                <p>
-                  Computer Science student bridging intelligent systems, scalable code, visual
-                  craft, and community stages.
-                </p>
               </div>
               <BrushPortrait />
               <div className="hero-meta">
@@ -1682,57 +1967,103 @@ export default function PortfolioApp({
               </div>
             </section>
 
-            <section className="doors-section" id="doors" ref={doorsRef}>
-              <div className="section-heading">
-                <h2 className="doors-heading">
-                  <em>Magic</em> happens
-                  <br />
-                  <em>behind</em> the doors.
-                </h2>
-              </div>
-              <div
-                className={`doors ${hoveredDoor ? 'has-hover' : ''}`}
-                onMouseLeave={() => setHoveredDoor(null)}
-              >
-                {rooms.map((item) => (
-                  <Door
-                    key={item.key}
-                    room={item}
-                    active={hoveredDoor === item.key}
-                    dimmed={hoveredDoor !== null && hoveredDoor !== item.key}
-                    onEnter={() => setHoveredDoor(item.key)}
-                    onLeave={() => setHoveredDoor(null)}
-                    onOpen={(button) => enterDoor(item.key, button)}
-                    opening={opening?.key === item.key}
-                    busy={opening !== null}
-                  />
-                ))}
-                {hoveredDoor && (
+            <section
+              className={`doors-section architectural-doors${doorStage ? ' is-staging' : ''}`}
+              id="doors"
+              ref={doorsRef}
+            >
+              <div className="doors-sticky-viewport">
+                <div className="section-heading">
+                  <h2 className="doors-heading">
+                    <em>Magic</em> happens
+                    <br />
+                    <em>behind</em> the doors.
+                  </h2>
+                </div>
+                <div
+                  ref={doorSceneRef}
+                  className={`door-scene ${doorStage && doorStage.mode !== 'exit-prep' ? `stage-${doorStage.mode}` : ''}`}
+                  style={
+                    doorStage && doorStage.mode !== 'exit-prep'
+                      ? ({
+                          '--stage-cam-x': `${doorStage.camX}px`,
+                          '--stage-cam-y': `${doorStage.camY}px`,
+                          '--stage-cam-scale': doorStage.camScale,
+                        } as React.CSSProperties)
+                      : undefined
+                  }
+                >
                   <div
-                    key={hoveredDoor}
-                    data-room={hoveredDoor}
-                    className={`door-detail-panel side-${rooms.findIndex((item) => item.key === hoveredDoor) < 2 ? 'right' : 'left'}`}
-                    style={
-                      {
-                        '--door-index': rooms.findIndex((item) => item.key === hoveredDoor),
-                      } as React.CSSProperties
-                    }
+                    ref={doorsTrackRef}
+                    className={`doors ${effectiveHoveredDoor ? 'has-hover' : ''}`}
+                    onMouseLeave={() => {
+                      if (!doorStage && !isMobileDoors) setHoveredDoor(null)
+                    }}
                   >
-                    <h3>{rooms.find((item) => item.key === hoveredDoor)?.heading}</h3>
-                    <span>{rooms.find((item) => item.key === hoveredDoor)?.subtitle}</span>
-                    <ul>
-                      {rooms
-                        .find((item) => item.key === hoveredDoor)
-                        ?.skills.map((skill, index) => (
-                          <li
-                            key={skill}
-                            style={{ '--skill-index': index } as React.CSSProperties}
-                          >
-                            <i>✓</i>
-                            {skill}
-                          </li>
-                        ))}
-                    </ul>
+                    {rooms.map((item) => (
+                      <Door
+                        key={item.key}
+                        room={item}
+                        active={effectiveHoveredDoor === item.key}
+                        dimmed={
+                          effectiveHoveredDoor !== null &&
+                          effectiveHoveredDoor !== item.key &&
+                          !doorStage
+                        }
+                        onEnter={() => {
+                          if (!doorStage && !isMobileDoors) setHoveredDoor(item.key)
+                        }}
+                        onOpen={() => {
+                          if (!doorStage) startEnterDoor(item.key)
+                        }}
+                        opening={doorStage?.key === item.key && doorStage.mode === 'enter'}
+                        busy={doorStage !== null}
+                      />
+                    ))}
+                    {effectiveHoveredDoor && !doorStage && !isMobileDoors && (
+                      <div
+                        key={effectiveHoveredDoor}
+                        data-room={effectiveHoveredDoor}
+                        className={`door-detail-panel side-${rooms.findIndex((item) => item.key === effectiveHoveredDoor) < 2 ? 'right' : 'left'}`}
+                        style={
+                          {
+                            '--door-index': rooms.findIndex(
+                              (item) => item.key === effectiveHoveredDoor,
+                            ),
+                          } as React.CSSProperties
+                        }
+                      >
+                        <h3>{rooms.find((item) => item.key === effectiveHoveredDoor)?.heading}</h3>
+                        <span>
+                          {rooms.find((item) => item.key === effectiveHoveredDoor)?.subtitle}
+                        </span>
+                        <ul>
+                          {rooms
+                            .find((item) => item.key === effectiveHoveredDoor)
+                            ?.skills.map((skill, index) => (
+                              <li
+                                key={skill}
+                                style={{ '--skill-index': index } as React.CSSProperties}
+                              >
+                                <i>✓</i>
+                                {skill}
+                              </li>
+                            ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                  <div className="wall-baseboard" aria-hidden="true" />
+                  <div className="wood-floor" aria-hidden="true" />
+                </div>
+
+                {isMobileDoors && !doorStage && (
+                  <div className="mobile-door-caption" key={rooms[mobileDoorIndex].key}>
+                    <span className="mobile-door-step">
+                      {rooms[mobileDoorIndex].number} / 04 · TAP DOOR TO ENTER
+                    </span>
+                    <h3>{rooms[mobileDoorIndex].heading}</h3>
+                    <p>{rooms[mobileDoorIndex].subtitle}</p>
                   </div>
                 )}
               </div>
@@ -1741,23 +2072,34 @@ export default function PortfolioApp({
             <MyStory storyData={storyData} />
           </main>
           <Footer
-            onRoom={openRoom}
-            onHomeSection={goHome}
+            onRoom={handleSelectRoom}
+            onHomeSection={handleGoHome}
             onDoors={() => doorsRef.current?.scrollIntoView({ behavior: 'smooth' })}
+            onHire={openHireModal}
           />
         </>
       )}
-      {opening && (
-        <DoorTransition
-          origin={opening.origin}
-          title={rooms.find((item) => item.key === opening.key)!.title}
-          color={rooms.find((item) => item.key === opening.key)!.color}
-          onEntered={finishDoorEntry}
+      <HireMeModal open={hireOpen} onClose={closeHireModal} />
+      {doorStage && (
+        <div
+          className={`stage-light-veil ${
+            doorStage.mode === 'exit-prep'
+              ? 'is-preparing'
+              : doorStage.mode === 'exit'
+                ? 'is-exiting'
+                : 'is-entering'
+          }`}
+          aria-hidden="true"
         />
       )}
+      <MobileSectionRail
+        visible={isMobileDoors && room === null && !preloading && !hireOpen}
+        activeIndex={mobileRailIndex}
+        onJumpToIndex={jumpToMobileRailIndex}
+      />
       <button
         onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-        className="floating-back-to-top"
+        className={`floating-back-to-top ${showScrollTop ? 'is-visible' : ''}`}
         aria-label="Back to top"
         title="Back to top"
       >

@@ -67,7 +67,7 @@ const defaultMilestones: StoryData[] = [
     points: [
       'Focused on data structures, algorithms, machine learning theory, and database management systems.',
       'Authored research papers on multimodal retrieval augmented generation and edge computing.',
-      'Maintained Dean\'s Honor List recognition across consecutive semesters.',
+      "Maintained Dean's Honor List recognition across consecutive semesters.",
     ],
   },
 ]
@@ -106,9 +106,9 @@ export function MyStory({ storyData }: { storyData: StoryData[] }) {
       const activationLine = mobile.matches
         ? Math.min(
             window.innerHeight - 48,
-            Math.max(window.innerHeight * 0.45, left.getBoundingClientRect().bottom + 28),
+            Math.max(window.innerHeight * 0.42, left.getBoundingClientRect().bottom + 24),
           )
-        : window.innerHeight * 0.45
+        : window.innerHeight * 0.42
       const first = (items[0]?.getBoundingClientRect().top ?? 0) + 16
       const last = (items.at(-1)?.getBoundingClientRect().top ?? first) + 16
       const distance = Math.max(0, last - first)
@@ -154,14 +154,14 @@ export function MyStory({ storyData }: { storyData: StoryData[] }) {
     <section
       ref={sectionRef}
       id="story"
-      className="my-story relative isolate overflow-clip bg-[var(--paper)] px-[5vw] pb-28 pt-24 md:pt-32 [scroll-margin-top:70px] max-[760px]:pb-20 max-[760px]:pt-16"
+      className="my-story relative isolate overflow-x-clip bg-[var(--paper)] px-[5vw] pb-24 pt-20 md:pt-28 [scroll-margin-top:70px] max-[760px]:pb-16 max-[760px]:pt-14"
       aria-labelledby="story-heading"
     >
       <div className="story-layout relative mx-auto grid max-w-[1320px] grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)] items-start gap-[clamp(48px,6vw,100px)] max-[760px]:block">
         {/* Kolom Kiri: Sticky Header & Year Odometer */}
         <div
           ref={leftRef}
-          className="story-left sticky top-28 isolate h-fit self-start opacity-[var(--story-visibility,1)] max-[760px]:top-[60px] max-[760px]:z-10 max-[760px]:grid max-[760px]:grid-cols-[minmax(0,1fr)_minmax(110px,auto)] max-[760px]:gap-x-4 max-[760px]:border-b max-[760px]:border-[var(--line)] max-[760px]:bg-[color-mix(in_srgb,var(--paper)_94%,transparent)] max-[760px]:py-4 max-[760px]:backdrop-blur-xl max-[420px]:block"
+          className="story-left sticky top-[30vh] md:pl-12 lg:pl-20 isolate h-fit self-start opacity-[var(--story-visibility,1)] max-[760px]:top-[60px] max-[760px]:pl-0 max-[760px]:z-10 max-[760px]:grid max-[760px]:grid-cols-[minmax(0,1fr)_minmax(110px,auto)] max-[760px]:gap-x-4 max-[760px]:border-b max-[760px]:border-[var(--line)] max-[760px]:bg-[color-mix(in_srgb,var(--paper)_94%,transparent)] max-[760px]:py-4 max-[760px]:backdrop-blur-xl max-[420px]:block"
         >
           {/* Ambient Glow */}
           <div
@@ -171,15 +171,10 @@ export function MyStory({ storyData }: { storyData: StoryData[] }) {
           />
 
           <div className="max-[760px]:col-span-2">
-            {/* Eyebrow Status */}
             <span className="flex items-center gap-2 text-[12px] font-medium tracking-[.02em] text-[var(--ink)]">
-              <i
-                className="h-[6px] w-[6px] rounded-full bg-[#508b5b]"
-                aria-hidden="true"
-              />
+              <i className="h-[6px] w-[6px] rounded-full bg-[#508b5b]" aria-hidden="true" />
               My story
             </span>
-            {/* Heading */}
             <h2
               id="story-heading"
               className="mt-4 text-[clamp(28px,3vw,38px)] font-semibold leading-[1.1] tracking-[-.04em] text-[var(--ink)] whitespace-nowrap max-[900px]:whitespace-normal"
@@ -188,8 +183,7 @@ export function MyStory({ storyData }: { storyData: StoryData[] }) {
             </h2>
           </div>
 
-          {/* SVG Compass + Giant Year Odometer */}
-          <div className="story-clock relative mt-3 mb-4 h-auto py-1 flex w-fit min-w-0 items-center">
+          <div className="story-clock relative my-6 flex min-h-[1em] w-fit min-w-0 items-center leading-none">
             <svg
               className="pointer-events-none absolute -left-12 top-1/2 -z-10 w-[580px] max-w-none -translate-y-1/2 fill-none stroke-current opacity-[.11] max-[760px]:w-[320px] max-[760px]:-left-6"
               viewBox="0 0 480 480"
@@ -224,7 +218,6 @@ export function MyStory({ storyData }: { storyData: StoryData[] }) {
             )}
           </div>
 
-          {/* Date Range & Step Counter dengan Garis Horizontal */}
           <div className="story-counter-meta mt-3 max-[760px]:self-end max-[760px]:pb-5 max-[420px]:flex max-[420px]:items-center max-[420px]:justify-between max-[420px]:gap-4 max-[420px]:pb-0">
             <p className="mb-2.5 font-mono text-[10px] font-medium uppercase tracking-[.08em] text-[var(--muted)]">
               {active?.range ?? 'OCT 2026 — NOW'}
@@ -250,9 +243,8 @@ export function MyStory({ storyData }: { storyData: StoryData[] }) {
           </div>
         </div>
 
-        {/* Kolom Kanan: Vertical Interactive Timeline */}
+        {/* Kolom Kanan: Vertical Interactive Timeline (Jarak Lebih Rapat) */}
         <div className="relative min-w-0 pt-1 max-[760px]:mt-6">
-          {/* Garis Vertikal Latar & Garis Isi Dinamis */}
           <div
             ref={trackRef}
             className="pointer-events-none absolute left-0 top-4 w-px bg-[var(--line)]"
@@ -274,46 +266,41 @@ export function MyStory({ storyData }: { storyData: StoryData[] }) {
                     itemsRef.current[index] = element
                   }}
                   data-story-index={index}
-                  className={`relative min-h-[300px] pb-[68px] pl-10 pt-2.5 last:min-h-[240px] max-[760px]:pl-7 transition-opacity duration-300 ${
+                  className={`relative min-h-[160px] pb-11 pl-10 pt-2 last:min-h-[120px] last:pb-4 max-[760px]:pl-7 max-[760px]:pb-9 transition-opacity duration-300 ${
                     isCurrent ? 'opacity-100' : 'opacity-[0.42] hover:opacity-75'
                   }`}
                   aria-current={isCurrent ? 'step' : undefined}
                 >
-                  {/* Node Bulat pada Garis Vertikal */}
                   {isCurrent ? (
                     <span
-                      className="absolute -left-[9.5px] top-[14px] flex h-[20px] w-[20px] items-center justify-center rounded-full bg-[color-mix(in_srgb,#508b5b_18%,transparent)] dark:bg-[color-mix(in_srgb,#508b5b_28%,transparent)] transition-all duration-300"
+                      className="absolute -left-[9.5px] top-[12px] flex h-[20px] w-[20px] items-center justify-center rounded-full bg-[color-mix(in_srgb,#508b5b_18%,transparent)] dark:bg-[color-mix(in_srgb,#508b5b_28%,transparent)] transition-all duration-300"
                       aria-hidden="true"
                     >
                       <span className="h-[8px] w-[8px] rounded-full bg-[#141413] dark:bg-[#508b5b] shadow-sm" />
                     </span>
                   ) : (
                     <span
-                      className="absolute -left-[2.5px] top-[21px] h-[6px] w-[6px] rounded-full bg-[#d8d4cc] dark:bg-[#38383a] transition-all duration-300"
+                      className="absolute -left-[2.5px] top-[19px] h-[6px] w-[6px] rounded-full bg-[#d8d4cc] dark:bg-[#38383a] transition-all duration-300"
                       aria-hidden="true"
                     />
                   )}
 
-                  {/* Header Item */}
                   <time
                     dateTime={milestone.start}
                     className="font-mono text-[10px] font-medium uppercase tracking-[.08em] text-[var(--muted)]"
                   >
                     {milestone.range}
                   </time>
-                  <h3
-                    className="mb-1 mt-2 text-[clamp(24px,2.4vw,28px)] font-semibold leading-[1.25] tracking-[-.02em] text-[var(--ink)]"
-                  >
+                  <h3 className="mb-1 mt-1.5 text-[clamp(22px,2.2vw,26px)] font-semibold leading-[1.25] tracking-[-.02em] text-[var(--ink)]">
                     {milestone.title}
                   </h3>
                   <p className="text-[13px] font-normal text-[var(--muted)]">{milestone.organization}</p>
 
-                  {/* Experience Highlights */}
-                  <ul className="mt-4 grid max-w-[540px] gap-2">
+                  <ul className="mt-3 grid max-w-[540px] gap-1.5">
                     {milestone.points.map((point, pointIndex) => (
                       <li
                         key={pointIndex}
-                        className="relative pl-4 text-[13px] leading-[1.65] text-[#4a4a48] dark:text-[#b8b5ae] before:absolute before:left-0 before:top-[9px] before:h-px before:w-2 before:bg-current"
+                        className="relative pl-4 text-[13px] leading-[1.6] text-[#4a4a48] dark:text-[#b8b5ae] before:absolute before:left-0 before:top-[9px] before:h-px before:w-2 before:bg-current"
                       >
                         {point}
                       </li>

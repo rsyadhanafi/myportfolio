@@ -1,7 +1,7 @@
 export function YearOdometer({ year }: { year: string }) {
   return (
     <span
-      className="story-year inline-flex text-[clamp(84px,9.5vw,124px)] font-bold leading-[0.95] tracking-[-0.05em] tabular-nums"
+      className="story-year my-1 inline-flex text-[clamp(80px,9vw,136px)] font-bold leading-none tracking-[-0.05em] tabular-nums"
       role="img"
       aria-label={year}
     >
@@ -11,7 +11,7 @@ export function YearOdometer({ year }: { year: string }) {
         .map((digit, index) => (
           <span
             key={index}
-            className="relative block h-[1em] w-[0.59em] overflow-hidden"
+            className="relative block h-[1em] w-[0.61em] overflow-hidden"
             aria-hidden="true"
           >
             <span

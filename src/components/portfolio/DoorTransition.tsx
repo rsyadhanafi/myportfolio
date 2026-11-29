@@ -53,11 +53,13 @@ export function DoorTransition({
   origin,
   title,
   color,
+  mode = 'enter',
   onEntered,
 }: {
   origin: DoorOrigin
   title: string
   color: string
+  mode?: 'enter' | 'exit'
   onEntered: () => void
 }) {
   useEffect(() => {
@@ -68,38 +70,54 @@ export function DoorTransition({
     }
   }, [])
 
-  const scale = Math.max(window.innerWidth / origin.width, window.innerHeight / origin.height) * 1.9
+  const targetRatioX = 0.74
+  const targetRatioY = 0.46
+  const scale = Math.max(window.innerWidth / origin.width, window.innerHeight / origin.height) * 2.35
+  const defaultAngle = mode === 'exit' ? 0 : 30
+
   const style = {
     left: origin.left,
     top: origin.top,
     width: origin.width,
     height: origin.height,
-    '--camera-x': `${window.innerWidth / 2 - origin.left - origin.width * 0.6}px`,
-    '--camera-y': `${window.innerHeight / 2 - origin.top - origin.height / 2}px`,
+    '--camera-x': `${window.innerWidth / 2 - (origin.left + origin.width * targetRatioX)}px`,
+    '--camera-y': `${window.innerHeight / 2 - (origin.top + origin.height * targetRatioY)}px`,
     '--camera-scale': scale,
-    '--door-start-angle': `${origin.angle ?? -36}deg`,
+    '--door-start-angle': `${origin.angle !== undefined ? origin.angle : defaultAngle}deg`,
   } as CSSProperties
 
   return (
-    <div className="door-transition-overlay" role="status" aria-label={`Entering ${title}`}>
+    <div
+      className={`door-transition-overlay ${mode === 'exit' ? 'is-exiting' : 'is-entering'}`}
+      role="status"
+      aria-label={mode === 'exit' ? `Leaving ${title}` : `Entering ${title}`}
+    >
+      <div className="door-transition-backdrop" aria-hidden="true" />
       <div
         className="door-camera"
         style={style}
         onAnimationEnd={(event) => {
-          if (event.target === event.currentTarget && event.animationName === 'doorCameraEnter') {
+          if (
+            event.target === event.currentTarget &&
+            (event.animationName === 'doorCameraEnter' || event.animationName === 'doorCameraExit')
+          ) {
             onEntered()
           }
         }}
       >
         <div className="door-frame transition-door-frame" aria-hidden="true">
-          <span className="door-light" />
-          <DoorLeaf
-            title={title}
-            color={color}
-            nameplateFontSize={origin.nameplateFontSize}
-            panelFontWeight={origin.panelFontWeight}
-          />
+          <span className="door-aperture">
+            <span className="door-light" />
+            <DoorLeaf
+              title={title}
+              color={color}
+              nameplateFontSize={origin.nameplateFontSize}
+              panelFontWeight={origin.panelFontWeight}
+            />
+          </span>
         </div>
+        <span className="plinth-block plinth-left" aria-hidden="true" />
+        <span className="plinth-block plinth-right" aria-hidden="true" />
       </div>
       <div className="door-transition-veil" aria-hidden="true" />
     </div>
