@@ -15,7 +15,9 @@ logs/
 .tmp-*
 /.figma/design-context/
 .antigravity/
-.figma/
+.figma/*
+!.figma/make/
+!.figma/make/site.json
 AGENTS.md
 CLAUDE.md
 docs/
