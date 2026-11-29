@@ -16,7 +16,5 @@ export const Media: CollectionConfig = {
     createFolderField({ relationTo: 'folders' }),
     createTagField({ relationTo: 'tags' }),
   ],
-  upload: {
-    mimeTypes: ['image/*', 'video/mp4', 'video/webm'],
-  },
+  upload: true,
 }
