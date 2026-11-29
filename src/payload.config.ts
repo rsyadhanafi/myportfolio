@@ -2,6 +2,7 @@ import path from 'path'
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { mcpPlugin } from '@payloadcms/plugin-mcp'
+import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
 import { en as adminLanguage } from '@payloadcms/translations/languages/en'
 import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
@@ -53,5 +54,15 @@ export default buildConfig({
     fallback: true,
     defaultLocale: 'en',
   },
+  storage: [
+    vercelBlobStorage({
+      enabled: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
+      collections: {
+        media: true,
+      },
+      access: 'public',
+      token: process.env.BLOB_READ_WRITE_TOKEN || '',
+    }),
+  ],
   plugins: [mcpPlugin({})],
 })
